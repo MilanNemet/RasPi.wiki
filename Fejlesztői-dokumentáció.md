@@ -1,5 +1,4 @@
-# Fejlesztői dokumentáció
-## SPECIFIKÁCIÓ
+# SPECIFIKÁCIÓ
 Mi ez az egész?
 
 Munkám eredménye egy olyan paraméterezhető alkalmazás, ami több önálló rendszert és technológiát fog össze, hogy vékony kliens segítségével bárhonnan elérhetővé tegyen egy vezérelhető és szenzorjai által monitorozható eszközt. Mindezt ráadásul: 
@@ -22,5 +21,42 @@ Mire van szükség a fent felsoroltakhoz?
 1. Kell egy szerver, ami ebben a csillag topológiában ellátja a központi csomópont szerepét, és megágyaz a königsbergi hidaknak a végpontok között.
 1. Kell internet, vagy egy legalább akkora infrastruktúra, amin az összes végpont megtalálható. Ez a hálózat alkotja a hidakat az eszközök és a központi szerver között.
 1. Végül kellenek a megfelelő kommunikációs protokollok. Ezeknek a segítségével az üzenetek elérik a szervert, ami azt a megfelelő helyre továbbítja, és amiket a végpontok megfelelően tudnak értelmezni. Ide sorolhatjuk a szabványos interfészeket, valamint az üzenetek, mint objektumok szerializációját is.
+
+
+# PROJEKT FELÉPÍTÉSE
+A most következő alfejezetekben fogjuk mindenre kiterjedően, a forráskód szintjéig lebontva megvizsgálni a teljes rendszer működését, külső függőségeit és a komponensek egyéni szerepét, alkalmazott funkcióit, amikről eddig csak nagyobb vonalakban esett szó. A teljes rendszer felfogható egy MVC tervezési mintához nagyon hasonló modellként, ahol a böngészőablak tartalma, a HTML alkotja View-t, a rajta keresztül hívható JavaScript függvények alkotják a Controller-t, és a Model nem más, mint a távoli eszköz és a rajta „tárolt eljárások”, amikkel manipulálhatók és lekérdezhetők a fizikai paraméterei.
+## Kliens – Böngésző
+A kliens, vagy ügyfél, jelen esetben a felhasználó és a vele közvetlen kapcsolatba kerülő rendszerkomponens. Ez biztosítja a grafikus felületet az alkalmazás használatához a felhasználó számára. Ahogy korábban is említésre került, vékonykliensről lévén szó, vagyis a megfelelő URL ismeretében, böngészőn keresztül érhető el és a legalapvetőbb webes technológiákat hívja segítségül, melyek a későbbiekben kerülnek részletes ismertetésre. Működése egyszerű: a felhasználónak a böngésző – grafikus felhasználói felületén, és a vezérlő panelen keresztül – szolgáltatásokat nyújt, amihez a felette elhelyezkedő réteg szolgáltatásait veszi igénybe, a webszerverét.
+## Webszerver
+A webszerver, mint kiszolgáló önálló komponens, szolgáltatásokat nyújt a kliens számára HTTP-s kérés-válasz üzenetpárok formájában. Biztosít egy autentikációs felületet, és magát a vezérlő panelt. Mindkettő innen töltődik le a kliens böngészőjébe. Ezeket bizonyos fokig PHP szkript generálja.
+Ezen felül szolgáltatást nyújt minden résztvevő végpontnak a rendszerüzenetek feldolgozásán és továbbításán keresztül. Az eddigi réteges szerkezet szerinti analógián továbbmenve, ez a szolgáltatás jól elkülöníthető egy önálló alrétegbe, mind logikai, mind működési szempontok alapján, és még az üzenetek típusa, vagyis protokoll szerint is.
+A projekt szempontjából elhanyagolható ugyan, de említésre érdemes, hogy az itt használt keretrendszerek egyikének felépítéséből kifolyólag, minimális adatbáziskezelést is végez. Tárolni kell ugyanis a felhasználónév-jelszó párokat a belépéshez, ehhez kapcsolódóan a felhasználói csoportok típusait, illetve biztonsági szempontból tárolásra kerül minden sikertelen bejelentkezés, de minden létrejött munkamenet (session) is. Ezekre a komplett rendszer ugyan nem támaszkodik, nem használja, mégis elvárható minimum minden publikusan elérhető webszervertől.
+## Alkalmazásszerver – Raspberry Pi
+Szolgáltatásokat nyújt a kliensnek, amihez a webszerver szolgáltatásait veszi igénybe. 
+A webszerver közreműködésével:
+* üzeneteket fogad a klienstől, amik feldolgozása során elvégzi a megfelelő motorvezérlést a működési logika mentén
+* szenzoros méréseket végez előre beállított optimális mintavételezési gyakorisággal, melyeket további feldolgozást követően elküld a kliensnek
+## Interfészek – Kommunikáció
+Általános megközelítésben, minthogy minden végpont interneten keresztül létesít kapcsolatot a szerverrel, ezt az alkalmazási rétegnél indulva, WebSocket protokoll használatával kezdeményezik a felek. Ez a már jól ismert, azonos rétegbeli HTTP protokollon keresztül felépülő kapcsolatot, egy valós idejű stream-et, azaz adatfolyamot biztosít az eszközök számára. Az alsóbb rétegbeli kommunikációs interfészek és protokollok nagy részét ez már teljesen elfedi előttünk. Amit még érdemes megemlíteni, hogy jellemzően az IEEE 802.3 vagy az IEEE 802.11 szabványok valamelyik implementációjának, nem feltétlenül kizárólagos segítségével fog megvalósulni a fizikai kapcsolat a helyi hálózaton az internet felé.
+Speciális megközelítésben, az alkalmazáson belül egy egyedi, de egyszerű protokoll szabályozza az üzenetek formai és tartalmi követelményeit, amit a JSON „de facto” szabványos formátum segítségével szerializálnak a végpontok a szerver és egymás között. A kliens esetén az alkalmazáson belüli kommunikáció eseménykezeléssel valósul meg HTML objektumok és JavaScript segítségével. Az alkalmazásszerver esetén C# osztályok közötti függvényhívásokkal, illetve egy esetben a C# és az általa futtatott Python szkript folyamatok közötti kommunikációja UDP protokollon keresztül történik a szállítási rétegben, szintén JSON formátumban.
+## KLIENS BÖNGÉSZŐ
+Nézzük meg részletesebben a kliens oldal, vagyis a vékonykliens legfőbb funkcióit az alkalmazott technológiák és osztályok felelősségein és kollaborációján keresztül.
+### DOM példányok manipulációja – eseménykezelés
+A HTML leíró nyelv segítségével definiált objektumok alkotják a grafikus felhasználói felületet, a bejelentkező képernyőn át a vezérlőpanelig. Ezek közvetlenül a felhasználóval vannak interakcióban. Mögöttes funkcióikat egy alsóbb rétegben interpretált JavaScript kód biztosítja. 
+Az autentikációs felületen lévő form példány és a benne található input példányok juttatják el a szerverhez a bejelentkezési adatainkat, a megfelelő HTTP metódus segítségével.
+A vezérlő panelen található iframe példány segítségével ágyazódik be azon a YouTube csatornán található videó, amelyre az alkalmazásszerver streameli a kamera képét. A button példányok valósítják meg azokat az eseményeket, amelyekre a kívánt funkcionalitást biztosító JavaScript függvények feliratkoznak. A table példánynak kizárólag konténer funkciója van, viszont a benne található objektumok közül érdemes kiemelni a canvas objektum példányokat, egész pontosan hatot. Ezek fogják ugyanis a grafikus kimenetét képezni a hálózatról beérkező, szenzoros mérések adatainak, melynek grafikus renderelését a Chart.js nevezetű JavaScript keretrendszer biztosítja. Így nagyobb vonalakban fel is épült a teljes vezérlőpanel.
+### WebSocket implementáció
+Szerencsére a JavaScript rendelkezik beépített osztállyal a WebSocket kapcsolatok kezelésére. Ezt kell példányosítani a konstruktornak átadott URI sztring felhasználásával, minden különböző kapcsolatra egyet-egyet. Ebben a rendszerkomponensben összesen egyet, mivel egyetlen szerveren egyetlen folyamat fogja várni a bejövő kapcsolatunkat, több párhuzamos kapcsolatot ebben a projektben nem létesítünk a kliens oldalról.
+A WebSocket osztály példányosítása a következőképpen néz ki:
+`const mySocket = new WebSocket('ws://79.172.214.20:8866');`
+
+Innentől a mySocket példány használatával küldhetünk és fogadhatunk üzeneteket, illetve ezen objektumon is alkalmazom a megfelelő eseménykezelést.
+`mySocket.addEventListener('open', function (event) {
+    console.log("Connection successful: " + mySocket.url);
+    mySocket.send(JSON.stringify(msgGreeting));
+});`
+
+
+
 
 
