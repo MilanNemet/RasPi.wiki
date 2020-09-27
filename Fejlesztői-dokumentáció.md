@@ -127,17 +127,17 @@ A WebSocket szerver az epoll-server.php állományban valósul meg. Főbb funkci
 * triggerelhető üzenetküldés és üzenetszórás (broadcast)
 * switch-case elágazások a bejövő üzenetek megfelelő, típus szerinti kezelésére
 
-
-
-
-
 ## ALKALMAZÁSSZERVER
+
 A távoli eszközön futó alkalmazásszerver három fő feladatot valósít meg, ezért három komponensből áll:
 1.	WebSocket kezelő
 2.	Szenzor kezelő
 3.	Motor vezérlő
+
 Ezt fogják leképezni az alkalmazást alkotó osztályok is, melyek mind saját jól meghatározott felelősségkörrel rendelkeznek, és az egymás közti megfelelő kollaborációval biztosítják az elvárható működést. Ennek részletes leírása található meg a megfelelő osztálydiagrammokkal a következő alfejezetekben.
+
 ### Gyorsulás mintavételezés
+
 Ezt a gyorsulás szenzor végzi hardveres úton, egyszerre három tengelyen, amit a gyártó által készített Python könyvtár megfelelő használatával könnyen lekérdezhetünk szoftveres úton, a választott mintavételezési gyakorisággal. Ezután nincs más dolgunk, mint az aktuális mérési eredményt eljuttatni az alkalmazásszerverhez, ami C# nyelven íródott .NET keretrendszerben. Ezeket az adatok azután a megfelelő módon feldolgozva, előállítható a mindenkori sebessége is az eszköznek, ugyan azon három tengely mentén. Ez egy egyszerű matematikai modell használatával lehetséges, amiben a szenzor által leolvasott értékek egy képzeletbeli pontdiagrammot alkotnak az idő függvényében. Ha ismerjük a kiinduló állapotot, akkor ezeken lineáris interpolációval megkapjuk a folytonos gyorsulásfüggvényt. Egy hátránya ennek a módszernek, hogy a pontossága relatív alacsony, de egyenesen arányos a mintavételezési gyakorisággal. Mivel a számítógépeknek a magas frekvenciás ismétlés az egyik erősségük, ezért ez a módszer itt megállja a helyét. Egy előnye viszont, hogy a lineáris interpolációból adódóan nincs szükség bonyolult integrálási módszerre a grafikon alatti terület meghatározásához, az szimpla derékszögű háromszögek és téglalapok területének összegeként felírható. Miután ezt a számítást elvégeztük, már továbbítható is a kliensek a három tengelyen mért pillanatnyi gyorsulás, és az azokból kalkulált pillanatnyi sebesség.
 
 ![SensorControllerClassDiagram](https://github.com/MilanNemet/RasPi/blob/master/SensorControllerClassDiagram.jpg)
@@ -148,11 +148,11 @@ A diagram bal oldalán látható IPEndPoint és UdpClient osztályok segítség�
 A fentiekből következik, hogy a Python folyamat és a .NET alkalmazás közti egyirányú információcsere kulcsfontosságú. A folyamatok közti kommunikáció, (Inter Process Communication) egy lehetséges eszköze, ha localhost címen UDP datagrammokat küldünk egyik folyamattól a másiknak. Az UDP azért ideális választás, mert gyors, ami fontos egy valós idejű alkalmazás számára, és habár nem megbízható protokoll, mégsem sérülhetnek a csomagok, mert egyáltalán el sem hagyják az eszközt. 
 
 `stop = time.time()`  
-`        accelero_tuple = (lis3dh.acceleration[0], lis3dh.acceleration[1], lis3dh.acceleration[2] - gF, stop-start)`  
-`        start = time.time()`  
-`        b_arr = bytearray(json.dumps(accelero_tuple).encode())`  
-`        remote_socket.sendto(b_arr, (UDP_IP, UDP_PORT))`  
-`        time.sleep(0.01)`  
+    `accelero_tuple = (lis3dh.acceleration[0], lis3dh.acceleration[1], lis3dh.acceleration[2] - gF, stop-start)`  
+    `start = time.time()`  
+    `b_arr = bytearray(json.dumps(accelero_tuple).encode())`  
+    `remote_socket.sendto(b_arr, (UDP_IP, UDP_PORT))`  
+    `time.sleep(0.01)`  
 
 Mivel a hálózaton bájtokat, más analógia mentén karaktereket küldünk át, viszont a szenzor lekérdezésekor egy lebegőpontos tömböt kapunk, itt is adja magát a JSON formátum használata.
 
