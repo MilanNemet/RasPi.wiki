@@ -30,14 +30,14 @@ Innentől a vezérlő panelen keresztül 100%-os funkcionalitású hozzáférés
 ![user_controlpanel](https://github.com/MilanNemet/RasPi/blob/master/user_controlpanel.jpg)
 
 ### 1. YouTube stream
-Az élő közvetítés követése a videóba kattintva érhető el. (8. ábra / 1. pont)
+Az élő közvetítés követése a videóba kattintva érhető el.
 ### 2. Irányítás
-Az eszköznek küldhetünk vezérlő parancsokat egérrel és billentyűzettel is. (8. ábra / 2. pont)
-Egér esetén a megfelelő gombra kattintva, billentyűzettel pedig a megfelelő nyilak használatával. A vezérlés aktiválásáról az érintett gomb(ok)tól halványkék visszajelzést kapunk. Ha nem szeretnénk folyamatosan nyomva tartani a gombokat, a Toggle kapcsoló megnyomásával átállíthatjuk őket billenő kapcsoló üzemmódba.
+Az eszköznek küldhetünk vezérlő parancsokat egérrel és billentyűzettel is.
+Egér esetén a megfelelő gombra kattintva, billentyűzettel pedig a megfelelő nyilak használatával. A vezérlés aktiválásáról az érintett gomb(ok)tól halványkék visszajelzést kapunk. Ha nem szeretnénk folyamatosan nyomva tartani a gombokat, a **Toggle** kapcsoló megnyomásával átállíthatjuk őket billenő kapcsoló üzemmódba.
 ### 3. Mozgásállapot monitorozás
 A szenzor mindenkori gyorsulás és sebesség értékeiről tájékoztatást kapunk egy virtuális háromdimenziós koordináta rendszerben, ahol az adott tengelyen mért értékek leolvashatók a megfelelő grafikonról. A bal oszlopban láthatók a gyorsulás, a jobban a sebesség értékek, a sorok pedig fentről lefelé sorban az x, y és z tengelyeknek felelnek meg.
 ### 4. Téma váltás
-A helyzetből adódó jobb láthatóság érdekében, a Ctrl+Alt+Shift+B billentyű kombinációval tudunk váltani egy világos és egy sötét téma között a vezérlő panel betöltése után.
+A helyzetből adódó jobb láthatóság érdekében, a **Ctrl+Alt+Shift+B** billentyű kombinációval tudunk váltani egy világos és egy sötét téma között a vezérlő panel betöltése után.
 
 
 
