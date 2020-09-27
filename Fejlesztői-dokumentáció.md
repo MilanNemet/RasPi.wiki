@@ -56,7 +56,7 @@ Innentől a mySocket példány használatával küldhetünk és fogadhatunk üze
 mySocket.addEventListener('open', function (event)  
     console.log("Connection successful: " + mySocket.url);  
     mySocket.send(JSON.stringify(msgGreeting));  
-});  # 
+});   
 ```
 
 Itt az látható, hogy ha sikeresen felépült, vagyis létrejött a kapcsolat, akkor ezen esemény hatására tájékoztató üzenetet ír ki a vékonykliens a böngésző konzolba, és feldolgozásra küld egy üdvözlő üzenet-konstanst, kizárólagosan a szervernek. Ennek tartalmából fogja tudni a szerver, hogy a kapcsolatot ez esetben nem harmadik fél – vagyis külső illetéktelen személy – kezdeményezte.
