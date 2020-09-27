@@ -51,12 +51,46 @@ A WebSocket osztály példányosítása a következőképpen néz ki:
 `const mySocket = new WebSocket('ws://79.172.214.20:8866');`
 
 Innentől a mySocket példány használatával küldhetünk és fogadhatunk üzeneteket, illetve ezen objektumon is alkalmazom a megfelelő eseménykezelést.
-`mySocket.addEventListener('open', function (event) {
-    console.log("Connection successful: " + mySocket.url);
-    mySocket.send(JSON.stringify(msgGreeting));
-});`
+`mySocket.addEventListener('open', function (event)`  
+`    console.log("Connection successful: " + mySocket.url);`  
+`    mySocket.send(JSON.stringify(msgGreeting));`  
+`});`
 
+Itt az látható, hogy ha sikeresen felépült, vagyis létrejött a kapcsolat, akkor ezen esemény hatására tájékoztató üzenetet ír ki a vékonykliens a böngésző konzolba, és feldolgozásra küld egy üdvözlő üzenet-konstanst, kizárólagosan a szervernek. Ennek tartalmából fogja tudni a szerver, hogy a kapcsolatot ez esetben nem harmadik fél – vagyis külső illetéktelen személy – kezdeményezte.
 
+`mySocket.addEventListener('message', function (event) {`  
+`    console.log(event.data);`  
+`    var reveived = JSON.parse(event.data);`  
+`    if(reveived.Type === "control"){`  
+`        updateChartsByMutating(allCharts, JSON.parse(reveived.Value));`  
+`    }`  
+`});`
 
+Az utolsó mySocket esemény, amit kezelni kell, az az, amikor üzenet érkezik a szervertől. Ebben az esetben is kiíródik a konzolba, hogy mi az eredeti üzenet, de ezen a ponton már tudjuk, hogy egy JSON lesz az. Ez nagyban megkönnyíti a hibakeresést futás időben, illetve tájékoztatást nyújt általa a szerver, a rajta végbemenő, felhasználót érintő folyamatokról. A JSON üzenetet deszerializáljuk egy változóba, és miután megvizsgáltuk, hogy vezérlés típusú a tartalma, a tárolt értéke alapján, frissítjük a canvas HTML objektumokat. Itt viszont van benne egy kisebb csavar! Mivel a szenzoros mérés eredménye, az elejétől fogva egy lebegőpontos számokból álló tömb, a JSON üzenetek érték mezője viszont konzekvensen – a generikus felhasználást is segítendő – egy sztring, így adja magát, hogy ezt a tömböt is JSON formátumra kell szerializálni az egyik oldalon, majd duplán deszerializálni a másikon. Ennek a rugalmas, transzparens struktúrának is köszönheti a módszer a népszerűségét.
 
+`function sendWsMessage(obj) {`  
+`    mySocket.send(JSON.stringify(obj));`  
+`}`  
 
+Üzenetküldés esetén – az erre dedikált függvényben – a paraméterként átadott objektum is átesik a JSON szerializáción a küldés előtt.
+
+## WEBSZERVER
+A nyilvános szerverek legalapvetőbb tulajdonsága, hogy egy publikus fix IP címmel rendelkeznek. Ez a webszerver egy – a Magyar Hosting Kft. által üzemeltett – gazdaságos VPS-en fut, melynek számos előnye közül néhány a legfontosabbak közül: 
+* szabadon választható operációs rendszer és hardver konfiguráció
+* SSH hozzáférés
+* root jogosultság
+* skálázhatóság: rugalmasan bővíthető szoftver és hardver
+
+Esetünkben a konkrét konfiguráció a következő:
+* Virtuális gép hardver: 
+    * 1GB RAM
+    * 1 CPU mag
+    * 3,3-4,0 GHz Xeon
+    * 30GB SSD
+    * 1 IP cím
+    * 1Gbps internet
+* Operációs rendszer: Ubuntu 18.04 LTS Bionic Beaver – x86/x64
+* Webszerver: Nginx 1.17.9 ("engine X"/ˌɛndʒɪnˈɛks/EN-jin-EKS)
+A szerveroldali logika a PHP 7.2 verziójával, és a CodeIgniter 3.1.11 nyílt forráskódú keretrendszer segítségével valósul meg. A WebSocket szerver szintén PHP, valamint – a függőségek miatt – a C nyelven írt és a PHP alá befordított Libevent könyvtár felhasználásával működő, terminálból indított, közvetlenül az operációs rendszeren futó folyamat.
+### Login – Autentikáció
+Sokakkal együtt, a CodeIgniter is az MVC tervezési minta mentén valósította meg keretrendszerét. Ebből kifolyólag, a teljes webes felületet, egy controller segítségével érhetjük el. A routolási szabályok értelmében, az URL-ben egy adott kontroller egy adott függvényére, alapesetben konstruktorára hivatkozunk „controller/függvény” módon. A beállított alapútvonal, és a controllerekben definiált átirányítások miatt, ezek használata az URL-ben mellőzhető, legtöbb esetben eleve elérhetetlen. A felhasználónak elegendő a szerver helyét ismernie, IP (vagy domain) cím alapján.
