@@ -51,26 +51,33 @@ A WebSocket osztály példányosítása a következőképpen néz ki:
 `const mySocket = new WebSocket('ws://79.172.214.20:8866');`
 
 Innentől a mySocket példány használatával küldhetünk és fogadhatunk üzeneteket, illetve ezen objektumon is alkalmazom a megfelelő eseménykezelést.
-`mySocket.addEventListener('open', function (event)`  
-`    console.log("Connection successful: " + mySocket.url);`  
-`    mySocket.send(JSON.stringify(msgGreeting));`  
-`});`
+
+```
+mySocket.addEventListener('open', function (event)  
+    console.log("Connection successful: " + mySocket.url);  
+    mySocket.send(JSON.stringify(msgGreeting));  
+});  # 
+```
 
 Itt az látható, hogy ha sikeresen felépült, vagyis létrejött a kapcsolat, akkor ezen esemény hatására tájékoztató üzenetet ír ki a vékonykliens a böngésző konzolba, és feldolgozásra küld egy üdvözlő üzenet-konstanst, kizárólagosan a szervernek. Ennek tartalmából fogja tudni a szerver, hogy a kapcsolatot ez esetben nem harmadik fél – vagyis külső illetéktelen személy – kezdeményezte.
 
-`mySocket.addEventListener('message', function (event) {`  
-`    console.log(event.data);`  
-`    var reveived = JSON.parse(event.data);`  
-`    if(reveived.Type === "control"){`  
-`        updateChartsByMutating(allCharts, JSON.parse(reveived.Value));`  
-`    }`  
-`});`
+```
+mySocket.addEventListener('message', function (event) {   
+    console.log(event.data);    
+    var reveived = JSON.parse(event.data);  
+    if(reveived.Type === "control"){  
+        updateChartsByMutating(allCharts, JSON.parse(reveived.Value));  
+    }  
+});
+```
 
 Az utolsó mySocket esemény, amit kezelni kell, az az, amikor üzenet érkezik a szervertől. Ebben az esetben is kiíródik a konzolba, hogy mi az eredeti üzenet, de ezen a ponton már tudjuk, hogy egy JSON lesz az. Ez nagyban megkönnyíti a hibakeresést futás időben, illetve tájékoztatást nyújt általa a szerver, a rajta végbemenő, felhasználót érintő folyamatokról. A JSON üzenetet deszerializáljuk egy változóba, és miután megvizsgáltuk, hogy vezérlés típusú a tartalma, a tárolt értéke alapján, frissítjük a canvas HTML objektumokat. Itt viszont van benne egy kisebb csavar! Mivel a szenzoros mérés eredménye, az elejétől fogva egy lebegőpontos számokból álló tömb, a JSON üzenetek érték mezője viszont konzekvensen – a generikus felhasználást is segítendő – egy sztring, így adja magát, hogy ezt a tömböt is JSON formátumra kell szerializálni az egyik oldalon, majd duplán deszerializálni a másikon. Ennek a rugalmas, transzparens struktúrának is köszönheti a módszer a népszerűségét.
 
-`function sendWsMessage(obj) {`  
-`    mySocket.send(JSON.stringify(obj));`  
-`}`  
+```
+function sendWsMessage(obj) {  
+    mySocket.send(JSON.stringify(obj));  
+}  
+```  
 
 Üzenetküldés esetén – az erre dedikált függvényben – a paraméterként átadott objektum is átesik a JSON szerializáción a küldés előtt.
 
@@ -95,20 +102,22 @@ A szerveroldali logika a PHP 7.2 verziójával, és a CodeIgniter 3.1.11 nyílt 
 ### Login – Autentikáció
 Sokakkal együtt, a CodeIgniter is az MVC tervezési minta mentén valósította meg keretrendszerét. Ebből kifolyólag, a teljes webes felületet, egy controller segítségével érhetjük el. A routolási szabályok értelmében, az URL-ben egy adott kontroller egy adott függvényére, alapesetben konstruktorára hivatkozunk „controller/függvény” módon. A beállított alapútvonal, és a controllerekben definiált átirányítások miatt, ezek használata az URL-ben mellőzhető, legtöbb esetben eleve elérhetetlen. A felhasználónak elegendő a szerver helyét ismernie, IP (vagy domain) cím alapján.
 
-`class Welcome extends CI_Controller {`  
-`    public function __construct()`  
-`    {`  
-`        parent::__construct();`  
-`        if (!$this->ion_auth->logged_in())`  
-`        {`  
-`            redirect('auth/login');`  
-`            exit('Access denied.');`  
-`        }`  
-`    }`  
-`...`  
-`...`  
-`...`  
-`}`  
+```
+class Welcome extends CI_Controller {  
+    public function __construct()  
+    {  
+        parent::__construct();  
+        if (!$this->ion_auth->logged_in())  
+        {  
+            redirect('auth/login');  
+            exit('Access denied.');  
+        }  
+    }  
+...  
+...  
+...  
+}
+```  
 
 A belépési pont a Welcome.php controller, ami első lépésben már a konstruktorban ellenőrzi egy beépülő autentikációs modullal, hogy a kezdeményező felhasználó már be van-e jelentkezve, rendelkezik aktív munkamenettel. Mivel ennek logikai értéke hamis az első látogatás alkalmával, vagy egy időkorlát lejárta után, ezért átirányítás történik a bejelentkezési felületre.
 Ez egy klasszikus login form, ahol megadhatjuk a felhasználónevet és a jelszót, ami küldés után összevetésre kerül az adatbázisban tároltakkal. Ahogy azt a forráskód is sejteti, az autentikáció Ben Edmunds – CodeIgniter fejlesztő – ION nevezetű, szintén nyílt forráskódú moduljával valósul meg.
@@ -147,12 +156,14 @@ A diagram bal oldalán látható IPEndPoint és UdpClient osztályok segítség�
 ### Python → C#, UDP – JSON – IPC
 A fentiekből következik, hogy a Python folyamat és a .NET alkalmazás közti egyirányú információcsere kulcsfontosságú. A folyamatok közti kommunikáció, (Inter Process Communication) egy lehetséges eszköze, ha localhost címen UDP datagrammokat küldünk egyik folyamattól a másiknak. Az UDP azért ideális választás, mert gyors, ami fontos egy valós idejű alkalmazás számára, és habár nem megbízható protokoll, mégsem sérülhetnek a csomagok, mert egyáltalán el sem hagyják az eszközt. 
 
-`stop = time.time()`  
-    `accelero_tuple = (lis3dh.acceleration[0], lis3dh.acceleration[1], lis3dh.acceleration[2] - gF, stop-start)`  
-    `start = time.time()`  
-    `b_arr = bytearray(json.dumps(accelero_tuple).encode())`  
-    `remote_socket.sendto(b_arr, (UDP_IP, UDP_PORT))`  
-    `time.sleep(0.01)`  
+```
+stop = time.time()  
+    accelero_tuple = (lis3dh.acceleration[0], lis3dh.acceleration[1], lis3dh.acceleration[2] - gF, stop-start)  
+    start = time.time()  
+    b_arr = bytearray(json.dumps(accelero_tuple).encode())  
+    remote_socket.sendto(b_arr, (UDP_IP, UDP_PORT))  
+    time.sleep(0.01)  
+```
 
 Mivel a hálózaton bájtokat, más analógia mentén karaktereket küldünk át, viszont a szenzor lekérdezésekor egy lebegőpontos tömböt kapunk, itt is adja magát a JSON formátum használata.
 
