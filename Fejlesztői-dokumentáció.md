@@ -1,5 +1,5 @@
 # Fejlesztői dokumentáció
-### SPECIFIKÁCIÓ
+## SPECIFIKÁCIÓ
 Mi ez az egész?
 
 Munkám eredménye egy olyan paraméterezhető alkalmazás, ami több önálló rendszert és technológiát fog össze, hogy vékony kliens segítségével bárhonnan elérhetővé tegyen egy vezérelhető és szenzorjai által monitorozható eszközt. Mindezt ráadásul: 
@@ -22,3 +22,5 @@ Mire van szükség a fent felsoroltakhoz?
 1. Kell egy szerver, ami ebben a csillag topológiában ellátja a központi csomópont szerepét, és megágyaz a königsbergi hidaknak a végpontok között.
 1. Kell internet, vagy egy legalább akkora infrastruktúra, amin az összes végpont megtalálható. Ez a hálózat alkotja a hidakat az eszközök és a központi szerver között.
 1. Végül kellenek a megfelelő kommunikációs protokollok. Ezeknek a segítségével az üzenetek elérik a szervert, ami azt a megfelelő helyre továbbítja, és amiket a végpontok megfelelően tudnak értelmezni. Ide sorolhatjuk a szabványos interfészeket, valamint az üzenetek, mint objektumok szerializációját is.
+
+
